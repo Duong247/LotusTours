@@ -1,0 +1,50 @@
+import ArticleCard from "../components/ArticleCard";
+import useApi from "../hooks/useApi";
+
+export default function Articles() {
+  const { data: articles, loading, error } = useApi("/api/articles");
+  const featured = articles[0];
+  return (
+    <>
+      <section className="page-hero">
+        <div className="container">
+          <p className="eyebrow">Cẩm nang LostusTours</p>
+          <h1>Chuyện đi & chuyện kể</h1>
+          <p>Kinh nghiệm, cảm hứng và những câu chuyện trên khắp nẻo đường.</p>
+        </div>
+      </section>
+      <section className="section">
+        <div className="container">
+          {featured && (
+            <article className="featured-article">
+              <div className="featured-art article-image-1" />
+              <div className="featured-content">
+                <span className="article-label">
+                  {featured.category} · Nổi bật
+                </span>
+                <h2>{featured.title}</h2>
+                <p className="section-copy">{featured.excerpt}</p>
+                <span className="article-date">
+                  {featured.date} · {featured.readTime}
+                </span>
+              </div>
+            </article>
+          )}
+          <div className="section-heading">
+            <div>
+              <p className="eyebrow">Bài viết mới</p>
+              <h2 className="section-title">Gợi ý cho người mê xê dịch</h2>
+            </div>
+          </div>
+          <div className="article-grid">
+            {loading && <p className="empty-state">Đang tải bài viết...</p>}
+            {error && <p className="empty-state">{error}</p>}
+            {articles.slice(1).map((article) => (
+              <ArticleCard key={article.id} article={article} />
+            ))}
+          </div>
+        </div>
+      </section>
+    </>
+  );
+}

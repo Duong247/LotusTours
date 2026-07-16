@@ -20,6 +20,10 @@ export default function TourDetail() {
   });
   const [status, setStatus] = useState({ type: "", message: "" });
   const [submitting, setSubmitting] = useState(false);
+  const [gallerySelection, setGallerySelection] = useState({
+    tourId: id,
+    imageIndex: 0,
+  });
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -82,9 +86,34 @@ export default function TourDetail() {
       </div>
     );
 
+  const gallery = [
+    tour.thumbnail,
+    ...(tour.images || []).map((image) => image.imageUrl),
+  ].reduce((images, imageUrl) => {
+    const normalizedUrl = typeof imageUrl === "string" ? imageUrl.trim() : "";
+
+    if (normalizedUrl && !images.includes(normalizedUrl)) {
+      images.push(normalizedUrl);
+    }
+
+    return images;
+  }, []);
+  const heroImage = gallery[0];
+  const activeImageIndex =
+    gallerySelection.tourId === id &&
+    gallerySelection.imageIndex < gallery.length
+      ? gallerySelection.imageIndex
+      : 0;
+  const activeImage = gallery[activeImageIndex] || gallery[0];
+
   return (
     <>
-      <section className={`tour-detail-hero image-${tour.id}`}>
+      <section
+        className={`tour-detail-hero${heroImage ? "" : ` image-${tour.id}`}`}
+        style={
+          heroImage ? { backgroundImage: `url("${heroImage}")` } : undefined
+        }
+      >
         <div className="tour-detail-overlay" />
         <div className="container detail-hero-content">
           <Link to="/tours" className="back-link">
@@ -121,6 +150,43 @@ export default function TourDetail() {
                 </span>
               </div>
             </div>
+            {gallery.length > 1 && (
+              <figure
+                className="tour-detail-gallery"
+                aria-label="Thư viện ảnh tour"
+              >
+                <div className="tour-gallery-main">
+                  <img
+                    src={activeImage}
+                    alt={`${tour.title} - ảnh ${activeImageIndex + 1}`}
+                  />
+                </div>
+                <div className="tour-gallery-thumbnails" aria-label="Chọn ảnh">
+                  {gallery.map((imageUrl, index) => {
+                    const isActive = index === activeImageIndex;
+
+                    return (
+                      <button
+                        type="button"
+                        className={`tour-gallery-thumbnail${isActive ? " active" : ""}`}
+                        onClick={() =>
+                          setGallerySelection({ tourId: id, imageIndex: index })
+                        }
+                        aria-label={`Xem ảnh ${index + 1} của ${tour.title}`}
+                        aria-pressed={isActive}
+                        key={imageUrl}
+                      >
+                        <img
+                          src={imageUrl}
+                          alt=""
+                          loading={index ? "lazy" : "eager"}
+                        />
+                      </button>
+                    );
+                  })}
+                </div>
+              </figure>
+            )}
             <h2>Thông tin hành trình</h2>
             <p>
               {tour.overview ||

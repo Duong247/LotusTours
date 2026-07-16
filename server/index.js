@@ -92,6 +92,10 @@ app.get(
       "SELECT id,departure_date,return_date,price,total_slots,booked_slots,status FROM tour_departures WHERE tour_id=$1 AND departure_date>=CURRENT_DATE ORDER BY departure_date,id",
       [id],
     );
+    const images = await pool.query(
+      "SELECT id,image_url,sort_order FROM tour_images WHERE tour_id=$1 ORDER BY sort_order,id",
+      [id],
+    );
     const tour = mapTour(result.rows[0]);
     tour.highlights = highlights.rows.map((item) => item.content);
     tour.itinerary = itinerary.rows.map((item) => ({
@@ -113,6 +117,11 @@ app.get(
         0,
       ),
       status: item.status,
+    }));
+    tour.images = images.rows.map((item) => ({
+      id: Number(item.id),
+      imageUrl: item.image_url,
+      sortOrder: Number(item.sort_order),
     }));
     res.json({ data: tour });
   }),
@@ -274,9 +283,23 @@ app.use((error, _req, res, _next) => {
   console.error(error);
   if (error?.type === "entity.parse.failed")
     return res.status(400).json({ message: "Dữ liệu JSON không hợp lệ." });
-  res
-    .status(500)
-    .json({ message: "Máy chủ gặp sự cố khi truy cập cơ sở dữ liệu." });
+
+  if (error?.code === "LIMIT_FILE_SIZE")
+    return res
+      .status(400)
+      .json({ message: "Mỗi ảnh không được vượt quá 8 MB." });
+
+  if (
+    error?.code === "LIMIT_FILE_COUNT" ||
+    error?.code === "LIMIT_UNEXPECTED_FILE"
+  )
+    return res
+      .status(400)
+      .json({ message: "Chỉ được tải tối đa 10 ảnh mỗi lần." });
+
+  res.status(error.status || 500).json({
+    message: error.message || "Máy chủ gặp sự cố khi truy cập cơ sở dữ liệu.",
+  });
 });
 const server = app.listen(port, () =>
   console.log(`LostusTours API running at http://localhost:${port}`),

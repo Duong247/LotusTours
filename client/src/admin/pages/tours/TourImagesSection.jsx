@@ -1,45 +1,55 @@
-import DynamicRow from "../../components/form/DynamicRow";
-import DynamicSection from "../../components/form/DynamicSection";
+import ImageUploader from "../../components/form/ImageUploader";
 
-export default function TourImagesSection({ items, onChange, onListChange }) {
+export default function TourImagesSection({ items, onChange }) {
+  const addImages = (uploaded) => {
+    const newItems = uploaded.map((image) => ({
+      imageUrl: image.url,
+      altText: image.originalName?.replace(/\.[^.]+$/, "") || "Ảnh tour",
+    }));
+    onChange("images", [...items, ...newItems]);
+  };
+
+  const removeImage = (index) =>
+    onChange(
+      "images",
+      items.filter((_, itemIndex) => itemIndex !== index),
+    );
+
   return (
-    <DynamicSection
-      title="Thư viện ảnh"
-      onAdd={() =>
-        onChange("images", [...items, { imageUrl: "", altText: "" }])
-      }
-    >
-      {items.map((item, index) => (
-        <DynamicRow
-          key={index}
-          vertical
-          onRemove={() =>
-            onChange(
-              "images",
-              items.filter((_, itemIndex) => itemIndex !== index),
-            )
-          }
-        >
-          <div className="inline-fields image-fields">
-            <input
-              required
-              type="url"
-              placeholder="URL hình ảnh"
-              value={item.imageUrl}
-              onChange={(event) =>
-                onListChange("images", index, "imageUrl", event.target.value)
-              }
-            />
-            <input
-              placeholder="Mô tả ảnh (alt)"
-              value={item.altText}
-              onChange={(event) =>
-                onListChange("images", index, "altText", event.target.value)
-              }
-            />
-          </div>
-        </DynamicRow>
-      ))}
-    </DynamicSection>
+    <section className="admin-panel form-section tour-images-section">
+      <div className="panel-title">
+        <div>
+          <h2>Thư viện ảnh</h2>
+          <p>Tải nhiều ảnh cùng lúc để giới thiệu tour.</p>
+        </div>
+        <ImageUploader multiple label="+ Chọn ảnh" onUploaded={addImages} />
+      </div>
+
+      {items.length ? (
+        <div className="tour-image-grid">
+          {items.map((item, index) => (
+            <article
+              className="tour-image-item"
+              key={`${item.imageUrl}-${index}`}
+            >
+              <img
+                src={item.imageUrl}
+                alt={item.altText || `Ảnh tour ${index + 1}`}
+              />
+              <div>
+                <span>Ảnh {index + 1}</span>
+                <button type="button" onClick={() => removeImage(index)}>
+                  Xóa
+                </button>
+              </div>
+            </article>
+          ))}
+        </div>
+      ) : (
+        <div className="image-gallery-empty">
+          Chưa có ảnh trong thư viện. Nhấn “Chọn ảnh” để tải ảnh lên.
+        </div>
+      )}
+    </section>
   );
 }

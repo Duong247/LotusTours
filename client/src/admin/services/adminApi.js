@@ -1,11 +1,16 @@
 export default async function adminApi(path, options = {}) {
   let response;
+  const hasFormData = options.body instanceof FormData;
+  const headers = {
+    ...(hasFormData ? {} : { "Content-Type": "application/json" }),
+    ...options.headers,
+  };
 
   try {
     response = await fetch(`/api/admin${path}`, {
       credentials: "include",
       ...options,
-      headers: { "Content-Type": "application/json", ...options.headers },
+      headers,
     });
   } catch (cause) {
     throw new Error(

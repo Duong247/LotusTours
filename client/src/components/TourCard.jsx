@@ -4,13 +4,21 @@ import { Link } from "react-router-dom";
 const money = new Intl.NumberFormat("vi-VN");
 
 export default function TourCard({ tour }) {
+  const thumbnail =
+    typeof tour.thumbnail === "string" ? tour.thumbnail.trim() : "";
+
   return (
     <Link
       className="tour-card"
       to={`/tours/${tour.id}`}
       aria-label={`Xem chi tiết tour ${tour.title}`}
     >
-      <div className={`card-image image-${tour.id}`}>
+      <div
+        className={`card-image${thumbnail ? "" : ` image-${tour.id}`}`}
+        style={
+          thumbnail ? { backgroundImage: `url("${thumbnail}")` } : undefined
+        }
+      >
         <span className="badge">{tour.badge}</span>
       </div>
       <div className="card-body">

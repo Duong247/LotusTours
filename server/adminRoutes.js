@@ -7,6 +7,7 @@ const {
   requireAdmin,
   setSessionCookie,
 } = require("./auth");
+const { upload, uploadImages } = require("./upload");
 
 const router = express.Router();
 const asyncRoute = (handler) => (req, res, next) =>
@@ -118,6 +119,21 @@ router.get(
       return res.status(401).json({ message: "Tài khoản không còn tồn tại." });
     }
     res.json({ data: mapAdmin(result.rows[0]) });
+  }),
+);
+
+router.post(
+  "/uploads/images",
+  upload.array("images", 10),
+  asyncRoute(async (req, res) => {
+    const files = req.files || [];
+    if (!files.length)
+      return res.status(400).json({
+        message: "Vui lòng chọn ít nhất một ảnh.",
+      });
+
+    const images = await uploadImages(files);
+    res.status(201).json({ data: images });
   }),
 );
 

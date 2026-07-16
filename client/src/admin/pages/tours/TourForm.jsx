@@ -37,30 +37,32 @@ const EMPTY_TOUR = {
 
 function mapTourToForm(tour) {
   return {
-    categoryId: tour.category_id || "",
-    name: tour.name,
-    slug: tour.slug,
+    categoryId: tour.category_id ?? "",
+    name: tour.name ?? "",
+    slug: tour.slug ?? "",
     thumbnail: tour.thumbnail || "",
     description: tour.description || "",
     overview: tour.overview || "",
     content: tour.content || "",
     departureLocation: tour.departure_location || "",
     destination: tour.destination || "",
-    durationDays: tour.duration_days,
-    durationNights: tour.duration_nights,
-    basePrice: tour.base_price,
-    discountPrice: tour.discount_price || "",
-    minParticipants: tour.min_participants,
-    maxParticipants: tour.max_participants,
-    status: tour.status,
-    highlights: tour.highlights.map((item) => ({ content: item.content })),
-    itinerary: tour.itinerary.map((item) => ({
+    durationDays: tour.duration_days ?? EMPTY_TOUR.durationDays,
+    durationNights: tour.duration_nights ?? EMPTY_TOUR.durationNights,
+    basePrice: tour.base_price ?? "",
+    discountPrice: tour.discount_price ?? "",
+    minParticipants: tour.min_participants ?? EMPTY_TOUR.minParticipants,
+    maxParticipants: tour.max_participants ?? EMPTY_TOUR.maxParticipants,
+    status: tour.status ?? EMPTY_TOUR.status,
+    highlights: (tour.highlights ?? []).map((item) => ({
+      content: item.content,
+    })),
+    itinerary: (tour.itinerary ?? []).map((item) => ({
       dayNumber: item.day_number,
       dayLabel: item.day_label,
       title: item.title || "",
       description: item.description,
     })),
-    departures: tour.departures.map((item) => ({
+    departures: (tour.departures ?? []).map((item) => ({
       id: item.id,
       departureDate: toDateInput(item.departure_date),
       returnDate: toDateInput(item.return_date),
@@ -69,7 +71,7 @@ function mapTourToForm(tour) {
       bookedSlots: item.booked_slots,
       status: item.status,
     })),
-    images: tour.images.map((item) => ({
+    images: (tour.images ?? []).map((item) => ({
       imageUrl: item.image_url,
       altText: item.alt_text || "",
     })),
@@ -179,11 +181,7 @@ export default function TourForm() {
         onChange={updateField}
         onListChange={updateListField}
       />
-      <TourImagesSection
-        items={form.images}
-        onChange={updateField}
-        onListChange={updateListField}
-      />
+      <TourImagesSection items={form.images} onChange={updateField} />
       <TourDeparturesSection
         items={form.departures}
         defaultPrice={form.discountPrice || form.basePrice}

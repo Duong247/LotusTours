@@ -1,5 +1,6 @@
 import Field from "../../components/form/Field";
 import FormSection from "../../components/form/FormSection";
+import ImageUploader from "../../components/form/ImageUploader";
 import { STATUS_LABELS, TOUR_STATUSES } from "../../constants";
 import { slugify } from "../../utils";
 
@@ -56,12 +57,30 @@ export default function TourBasicSection({
             ))}
           </select>
         </Field>
-        <Field label="URL ảnh" wide>
-          <input
-            value={form.thumbnail}
-            onChange={(event) => onChange("thumbnail", event.target.value)}
+        <div className="wide image-field">
+          <span className="image-field-label">Ảnh đại diện</span>
+          {form.thumbnail ? (
+            <div className="thumbnail-preview">
+              <img src={form.thumbnail} alt="Ảnh đại diện tour" />
+              <div>
+                <strong>Ảnh đại diện hiện tại</strong>
+                <button
+                  type="button"
+                  className="admin-btn small"
+                  onClick={() => onChange("thumbnail", "")}
+                >
+                  Xóa ảnh
+                </button>
+              </div>
+            </div>
+          ) : (
+            <p className="image-empty-message">Tour chưa có ảnh đại diện.</p>
+          )}
+          <ImageUploader
+            label={form.thumbnail ? "Thay ảnh đại diện" : "Chọn ảnh đại diện"}
+            onUploaded={(images) => onChange("thumbnail", images[0]?.url || "")}
           />
-        </Field>
+        </div>
         <Field label="Mô tả ngắn" wide>
           <textarea
             value={form.description}

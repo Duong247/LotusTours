@@ -1,4 +1,4 @@
-# GoViet Travel
+# LotusTour
 
 Website giới thiệu tour du lịch Việt Nam với frontend React responsive và REST API Express.
 

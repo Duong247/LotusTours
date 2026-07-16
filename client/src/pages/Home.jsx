@@ -188,7 +188,9 @@ export default function Home() {
           <div className="cta">
             <div>
               <h2>Sẵn sàng cho hành trình tiếp theo?</h2>
-              <p>Để GoViet giúp bạn biến chuyến đi trong mơ thành hiện thực.</p>
+              <p>
+                Để LotusTours giúp bạn biến chuyến đi trong mơ thành hiện thực.
+              </p>
             </div>
             <Link className="btn btn-light" to="/tours">
               <CalendarDays size={18} /> Khám phá tour

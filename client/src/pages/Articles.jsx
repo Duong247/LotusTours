@@ -1,5 +1,6 @@
 import ArticleCard from "../components/ArticleCard";
 import useApi from "../hooks/useApi";
+import { Link } from "react-router-dom";
 
 const formatDate = (value) =>
   value ? new Intl.DateTimeFormat("vi-VN").format(new Date(value)) : "";
@@ -19,8 +20,13 @@ export default function Articles() {
       <section className="section">
         <div className="container">
           {featured && (
-            <article className="featured-article">
-              <div className="featured-art article-image-1" />
+            <Link
+              className="featured-article"
+              to={`/articles/${featured.slug}`}
+            >
+              <div className="featured-art article-image-1">
+                {featured.thumbnail && <img src={featured.thumbnail} alt="" />}
+              </div>
               <div className="featured-content">
                 <span className="article-label">
                   {featured.category} · Nổi bật
@@ -31,7 +37,7 @@ export default function Articles() {
                   {formatDate(featured.date)} · {featured.readTime}
                 </span>
               </div>
-            </article>
+            </Link>
           )}
           <div className="section-heading">
             <div>

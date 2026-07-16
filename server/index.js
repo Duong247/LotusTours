@@ -12,6 +12,16 @@ app.use(express.json({ limit: "100kb" }));
 const asyncRoute = (handler) => (req, res, next) =>
   Promise.resolve(handler(req, res, next)).catch(next);
 const num = (value) => (value == null ? null : Number(value));
+const getArticleReadTime = (content) =>
+  `${Math.max(
+    1,
+    Math.ceil(
+      String(content || "")
+        .replace(/<[^>]*>/g, " ")
+        .split(/\s+/)
+        .filter(Boolean).length / 220,
+    ),
+  )} phút đọc`;
 const tourSql = `SELECT t.*, tc.name AS category_name, tc.slug AS category_slug
   FROM tours t LEFT JOIN tour_categories tc ON tc.id = t.category_id`;
 const mapTour = (row) => ({
@@ -215,19 +225,45 @@ app.get(
       title: item.title,
       category: item.category,
       date: item.published_at || item.created_at,
-      readTime: `${Math.max(
-        1,
-        Math.ceil(
-          String(item.content || "")
-            .split(/\s+/)
-            .filter(Boolean).length / 220,
-        ),
-      )} phút đọc`,
+      readTime: getArticleReadTime(item.content),
       excerpt: item.excerpt,
       thumbnail: item.thumbnail,
       featured: index === 0,
     }));
     res.json({ data, total: data.length });
+  }),
+);
+
+app.get(
+  "/api/articles/:slug",
+  asyncRoute(async (req, res) => {
+    const slug = String(req.params.slug || "").trim();
+    if (!slug || slug.length > 200)
+      return res
+        .status(400)
+        .json({ message: "Đường dẫn bài viết không hợp lệ." });
+
+    const result = await pool.query(
+      "SELECT a.id,a.title,a.slug,a.thumbnail,a.excerpt,a.content,a.published_at,a.created_at,ac.name AS category FROM articles a LEFT JOIN article_categories ac ON ac.id=a.category_id WHERE a.slug=$1 AND a.status='published' LIMIT 1",
+      [slug],
+    );
+    if (!result.rowCount)
+      return res.status(404).json({ message: "Không tìm thấy bài viết." });
+
+    const item = result.rows[0];
+    res.json({
+      data: {
+        id: Number(item.id),
+        slug: item.slug,
+        title: item.title,
+        category: item.category,
+        date: item.published_at || item.created_at,
+        readTime: getArticleReadTime(item.content),
+        excerpt: item.excerpt,
+        content: item.content,
+        thumbnail: item.thumbnail,
+      },
+    });
   }),
 );
 

@@ -5,6 +5,7 @@ import Home from "./pages/Home";
 import Tours from "./pages/Tours";
 import TourDetail from "./pages/TourDetail";
 import Articles from "./pages/Articles";
+import ArticleDetail from "./pages/ArticleDetail";
 import "./App.css";
 
 export default function App() {
@@ -18,6 +19,7 @@ export default function App() {
             <Route path="/tours" element={<Tours />} />
             <Route path="/tours/:id" element={<TourDetail />} />
             <Route path="/articles" element={<Articles />} />
+            <Route path="/articles/:slug" element={<ArticleDetail />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </main>

@@ -164,9 +164,10 @@ app.post(
       }
       const code = `LT${Date.now().toString(36).toUpperCase()}${crypto.randomBytes(2).toString("hex").toUpperCase()}`;
       const booking = await client.query(
-        "INSERT INTO bookings(booking_code,departure_id,full_name,email,phone,num_participants,num_children_participants,total_price,note,status) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,'pending') RETURNING id,booking_code,status,total_price,created_at",
+        "INSERT INTO bookings(booking_code,tour_id,departure_id,full_name,email,phone,num_participants,num_children_participants,total_price,note,status) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,'pending') RETURNING id,booking_code,status,total_price,created_at",
         [
           code,
+          tourId,
           departureId,
           fullName,
           email,

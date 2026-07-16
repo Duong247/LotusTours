@@ -11,12 +11,17 @@ import {
 import { Link, useNavigate } from "react-router-dom";
 import TourCard from "../components/TourCard";
 import ArticleCard from "../components/ArticleCard";
+import LoadingOverlay, { LoadingSpinner } from "../components/LoadingOverlay";
 import useApi from "../hooks/useApi";
 
 export default function Home() {
   const navigate = useNavigate();
   const { data: tours, loading: toursLoading } = useApi("/api/tours", []);
-  const { data: articles } = useApi("/api/articles", []);
+  const { data: articles, loading: articlesLoading } = useApi(
+    "/api/articles",
+    [],
+  );
+  const pageDataLoading = toursLoading || articlesLoading;
 
   return (
     <>
@@ -37,15 +42,20 @@ export default function Home() {
           </p>
         </div>
         <form
-          className="search-panel"
+          className="search-panel loading-host"
+          aria-busy={pageDataLoading}
           onSubmit={(e) => {
             e.preventDefault();
             navigate("/tours");
           }}
         >
+          <LoadingOverlay
+            active={pageDataLoading}
+            message="Đang chuẩn bị dữ liệu tìm kiếm..."
+          />
           <div className="field">
             <label>Điểm đến</label>
-            <select aria-label="Điểm đến">
+            <select aria-label="Điểm đến" disabled={pageDataLoading}>
               <option>Bạn muốn đi đâu?</option>
               <option>Miền Bắc</option>
               <option>Miền Trung</option>
@@ -54,7 +64,7 @@ export default function Home() {
           </div>
           <div className="field">
             <label>Thời gian</label>
-            <select aria-label="Thời gian">
+            <select aria-label="Thời gian" disabled={pageDataLoading}>
               <option>Mọi thời điểm</option>
               <option>Tháng này</option>
               <option>Tháng sau</option>
@@ -62,13 +72,13 @@ export default function Home() {
           </div>
           <div className="field">
             <label>Số khách</label>
-            <select aria-label="Số khách">
+            <select aria-label="Số khách" disabled={pageDataLoading}>
               <option>2 người</option>
               <option>3 - 5 người</option>
               <option>Trên 5 người</option>
             </select>
           </div>
-          <button className="btn btn-primary">
+          <button className="btn btn-primary" disabled={pageDataLoading}>
             <Search size={18} /> Tìm tour
           </button>
         </form>
@@ -118,7 +128,10 @@ export default function Home() {
           </div>
           <div className="tour-grid">
             {toursLoading ? (
-              <p className="empty-state">Đang tải hành trình...</p>
+              <LoadingSpinner
+                className="grid-loading"
+                message="Đang tải hành trình..."
+              />
             ) : (
               tours.slice(0, 3).map((t) => <TourCard key={t.id} tour={t} />)
             )}
@@ -177,9 +190,16 @@ export default function Home() {
             </Link>
           </div>
           <div className="article-grid">
-            {articles.slice(0, 3).map((a) => (
-              <ArticleCard key={a.id} article={a} />
-            ))}
+            {articlesLoading ? (
+              <LoadingSpinner
+                className="grid-loading"
+                message="Đang tải bài viết..."
+              />
+            ) : (
+              articles
+                .slice(0, 3)
+                .map((a) => <ArticleCard key={a.id} article={a} />)
+            )}
           </div>
         </div>
       </section>

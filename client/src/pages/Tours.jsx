@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import TourCard from "../components/TourCard";
+import LoadingOverlay from "../components/LoadingOverlay";
 import useApi from "../hooks/useApi";
 
 export default function Tours() {
@@ -32,18 +33,24 @@ export default function Tours() {
         </div>
       </section>
       <section className="section">
-        <div className="container">
+        <div
+          className="container loading-host public-data-host"
+          aria-busy={loading}
+        >
+          <LoadingOverlay active={loading} message="Đang tải hành trình..." />
           <div className="filters">
             <input
               aria-label="Tìm tour"
               placeholder="Tìm theo tên tour hoặc điểm đến..."
               value={query}
               onChange={(e) => setQuery(e.target.value)}
+              disabled={loading}
             />
             <select
               aria-label="Lọc danh mục"
               value={category}
               onChange={(e) => setCategory(e.target.value)}
+              disabled={loading}
             >
               <option>Tất cả</option>
               {categories.map((item) => (
@@ -56,7 +63,6 @@ export default function Tours() {
             <span>Được thiết kế dành cho bạn</span>
           </div>
           <div className="tour-grid">
-            {loading && <p className="empty-state">Đang tải hành trình...</p>}
             {error && <p className="empty-state">{error}</p>}
             {!loading &&
               !error &&

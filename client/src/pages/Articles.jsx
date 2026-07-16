@@ -1,4 +1,5 @@
 import ArticleCard from "../components/ArticleCard";
+import { LoadingSpinner } from "../components/LoadingOverlay";
 import useApi from "../hooks/useApi";
 import { Link } from "react-router-dom";
 
@@ -46,7 +47,12 @@ export default function Articles() {
             </div>
           </div>
           <div className="article-grid">
-            {loading && <p className="empty-state">Đang tải bài viết...</p>}
+            {loading && (
+              <LoadingSpinner
+                className="grid-loading"
+                message="Đang tải bài viết..."
+              />
+            )}
             {error && <p className="empty-state">{error}</p>}
             {articles.slice(1).map((article) => (
               <ArticleCard key={article.id} article={article} />

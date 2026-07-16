@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
 import ArticleCard from "../components/ArticleCard";
+import { LoadingSpinner } from "../components/LoadingOverlay";
 import useApi from "../hooks/useApi";
 
 const formatDate = (value) =>
@@ -135,7 +136,10 @@ function ArticleContent({ content }) {
 export default function ArticleDetail() {
   const { slug } = useParams();
   const { data: article, loading, error } = useApi(`/api/articles/${slug}`);
-  const { data: articles } = useApi("/api/articles", []);
+  const { data: articles, loading: articlesLoading } = useApi(
+    "/api/articles",
+    [],
+  );
   const [copyStatus, setCopyStatus] = useState("");
 
   useEffect(() => {
@@ -154,7 +158,11 @@ export default function ArticleDetail() {
   };
 
   if (loading)
-    return <div className="container detail-state">Đang tải bài viết...</div>;
+    return (
+      <div className="container detail-state">
+        <LoadingSpinner message="Đang tải bài viết..." />
+      </div>
+    );
 
   if (
     error ||
@@ -277,7 +285,7 @@ export default function ArticleDetail() {
         </div>
       </section>
 
-      {relatedArticles.length > 0 && (
+      {(articlesLoading || relatedArticles.length > 0) && (
         <section className="section article-related-section">
           <div className="container">
             <div className="section-heading">
@@ -290,9 +298,16 @@ export default function ArticleDetail() {
               </Link>
             </div>
             <div className="article-grid">
-              {relatedArticles.map((item) => (
-                <ArticleCard key={item.id} article={item} />
-              ))}
+              {articlesLoading ? (
+                <LoadingSpinner
+                  className="grid-loading"
+                  message="Đang tải bài viết liên quan..."
+                />
+              ) : (
+                relatedArticles.map((item) => (
+                  <ArticleCard key={item.id} article={item} />
+                ))
+              )}
             </div>
           </div>
         </section>

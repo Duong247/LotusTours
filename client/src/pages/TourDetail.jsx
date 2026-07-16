@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { ArrowLeft, CheckCircle2, Clock, MapPin, Users } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
+import LoadingOverlay, { LoadingSpinner } from "../components/LoadingOverlay";
 import useApi from "../hooks/useApi";
 
 const money = new Intl.NumberFormat("vi-VN");
@@ -70,7 +71,9 @@ export default function TourDetail() {
 
   if (loading)
     return (
-      <div className="container detail-state">Đang tải thông tin tour...</div>
+      <div className="container detail-state">
+        <LoadingSpinner message="Đang tải thông tin tour..." />
+      </div>
     );
   if (error || !tour || typeof tour !== "object" || Array.isArray(tour))
     return (
@@ -160,7 +163,15 @@ export default function TourDetail() {
             </div>
             <h2>Đăng ký tour</h2>
             <p>Điền thông tin, LostusTours sẽ liên hệ tư vấn sớm nhất.</p>
-            <form onSubmit={submitRegistration} className="booking-form">
+            <form
+              onSubmit={submitRegistration}
+              className="booking-form loading-host"
+              aria-busy={submitting}
+            >
+              <LoadingOverlay
+                active={submitting}
+                message="Đang gửi đăng ký..."
+              />
               <label>
                 Họ và tên
                 <input
@@ -170,6 +181,7 @@ export default function TourDetail() {
                   required
                   minLength="2"
                   placeholder="Nguyễn Văn An"
+                  disabled={submitting}
                 />
               </label>
               <label>
@@ -181,6 +193,7 @@ export default function TourDetail() {
                   onChange={updateField}
                   required
                   placeholder="ban@email.com"
+                  disabled={submitting}
                 />
               </label>
               <label>
@@ -192,6 +205,7 @@ export default function TourDetail() {
                   onChange={updateField}
                   required
                   placeholder="0901234567"
+                  disabled={submitting}
                 />
               </label>
               <label>
@@ -201,6 +215,7 @@ export default function TourDetail() {
                   value={form.departureId}
                   onChange={updateField}
                   required
+                  disabled={submitting}
                 >
                   <option value="">Chọn ngày khởi hành</option>
                   {(tour.departures || [])
@@ -230,6 +245,7 @@ export default function TourDetail() {
                     required
                     min="1"
                     max="50"
+                    disabled={submitting}
                   />
                 </label>
                 <label>
@@ -242,6 +258,7 @@ export default function TourDetail() {
                     required
                     min="0"
                     max="50"
+                    disabled={submitting}
                   />
                 </label>
               </div>
@@ -253,6 +270,7 @@ export default function TourDetail() {
                   onChange={updateField}
                   rows="3"
                   placeholder="Yêu cầu thêm (nếu có)"
+                  disabled={submitting}
                 />
               </label>
               {status.message && (

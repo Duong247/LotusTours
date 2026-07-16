@@ -1,3 +1,5 @@
+import parseApiResponse from "../../utils/apiResponse";
+
 export default async function adminApi(path, options = {}) {
   let response;
   const hasFormData = options.body instanceof FormData;
@@ -19,7 +21,7 @@ export default async function adminApi(path, options = {}) {
     );
   }
 
-  const payload = await response.json().catch(() => ({}));
+  const payload = await parseApiResponse(response);
 
   if (!response.ok) {
     const message =

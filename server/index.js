@@ -301,10 +301,18 @@ app.use((error, _req, res, _next) => {
     message: error.message || "Máy chủ gặp sự cố khi truy cập cơ sở dữ liệu.",
   });
 });
-const server = app.listen(port, () =>
-  console.log(`LostusTours API running at http://localhost:${port}`),
-);
-const shutdown = () =>
-  server.close(() => pool.end().finally(() => process.exit(0)));
-process.on("SIGINT", shutdown);
-process.on("SIGTERM", shutdown);
+
+// Start a persistent HTTP server only when this file is run directly during
+// local development. Vercel imports and invokes the exported Express app as a
+// serverless function, so calling listen() there would prevent correct routing.
+if (require.main === module) {
+  const server = app.listen(port, () =>
+    console.log(`LotusTours API running at http://localhost:${port}`),
+  );
+  const shutdown = () =>
+    server.close(() => pool.end().finally(() => process.exit(0)));
+  process.on("SIGINT", shutdown);
+  process.on("SIGTERM", shutdown);
+}
+
+module.exports = app;

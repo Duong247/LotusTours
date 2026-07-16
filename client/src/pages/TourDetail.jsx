@@ -3,6 +3,7 @@ import { ArrowLeft, CheckCircle2, Clock, MapPin, Users } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
 import LoadingOverlay, { LoadingSpinner } from "../components/LoadingOverlay";
 import useApi from "../hooks/useApi";
+import parseApiResponse from "../utils/apiResponse";
 
 const money = new Intl.NumberFormat("vi-VN");
 
@@ -53,7 +54,7 @@ export default function TourDetail() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ ...form, participants, children }),
       });
-      const result = await response.json();
+      const result = await parseApiResponse(response);
       if (!response.ok)
         throw new Error(result.message || "Không thể gửi đăng ký");
       setStatus({ type: "success", message: result.message });

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import parseApiResponse from "../utils/apiResponse";
 
 export default function useApi(path, initialData = null) {
   const [data, setData] = useState(initialData);
@@ -10,9 +11,11 @@ export default function useApi(path, initialData = null) {
     let active = true;
 
     fetch(path, { signal: controller.signal })
-      .then((response) => {
-        if (!response.ok) throw new Error("Không thể tải dữ liệu");
-        return response.json();
+      .then(async (response) => {
+        const result = await parseApiResponse(response);
+        if (!response.ok)
+          throw new Error(result.message || "Không thể tải dữ liệu");
+        return result;
       })
       .then((result) => {
         if (active) setData(result.data);

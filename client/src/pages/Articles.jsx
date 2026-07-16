@@ -1,8 +1,11 @@
 import ArticleCard from "../components/ArticleCard";
 import useApi from "../hooks/useApi";
 
+const formatDate = (value) =>
+  value ? new Intl.DateTimeFormat("vi-VN").format(new Date(value)) : "";
+
 export default function Articles() {
-  const { data: articles, loading, error } = useApi("/api/articles");
+  const { data: articles, loading, error } = useApi("/api/articles", []);
   const featured = articles[0];
   return (
     <>
@@ -25,7 +28,7 @@ export default function Articles() {
                 <h2>{featured.title}</h2>
                 <p className="section-copy">{featured.excerpt}</p>
                 <span className="article-date">
-                  {featured.date} · {featured.readTime}
+                  {formatDate(featured.date)} · {featured.readTime}
                 </span>
               </div>
             </article>

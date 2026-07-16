@@ -128,7 +128,7 @@ export default function Home() {
       <section className="section">
         <div className="container">
           <div className="center-heading">
-            <p className="eyebrow">Vì sao chọn GoViet?</p>
+            <p className="eyebrow">Vì sao chọn LotusTours?</p>
             <h2 className="section-title">An tâm trong từng bước chân</h2>
           </div>
           <div className="benefit-grid">

@@ -1,4 +1,7 @@
 export default function ArticleCard({ article }) {
+  const date = article.date
+    ? new Intl.DateTimeFormat("vi-VN").format(new Date(article.date))
+    : "";
   return (
     <article className="article-card">
       <div className={`article-image article-image-${article.id}`} />
@@ -7,7 +10,7 @@ export default function ArticleCard({ article }) {
         <h3>{article.title}</h3>
         <p>{article.excerpt}</p>
         <span className="article-date">
-          {article.date} · {article.readTime}
+          {date} · {article.readTime}
         </span>
       </div>
     </article>

@@ -1,12 +1,5 @@
 import { useEffect, useState } from "react";
-import {
-  ArrowLeft,
-  CheckCircle2,
-  Clock,
-  MapPin,
-  Star,
-  Users,
-} from "lucide-react";
+import { ArrowLeft, CheckCircle2, Clock, MapPin, Users } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
 import useApi from "../hooks/useApi";
 
@@ -18,8 +11,11 @@ export default function TourDetail() {
   const [form, setForm] = useState({
     fullName: "",
     email: "",
+    phone: "",
+    departureId: "",
     participants: 1,
     children: 0,
+    note: "",
   });
   const [status, setStatus] = useState({ type: "", message: "" });
   const [submitting, setSubmitting] = useState(false);
@@ -56,7 +52,15 @@ export default function TourDetail() {
       if (!response.ok)
         throw new Error(result.message || "Không thể gửi đăng ký");
       setStatus({ type: "success", message: result.message });
-      setForm({ fullName: "", email: "", participants: 1, children: 0 });
+      setForm((current) => ({
+        fullName: "",
+        email: "",
+        phone: "",
+        departureId: current.departureId,
+        participants: 1,
+        children: 0,
+        note: "",
+      }));
     } catch (submitError) {
       setStatus({ type: "error", message: submitError.message });
     } finally {
@@ -86,7 +90,7 @@ export default function TourDetail() {
           <span className="detail-badge">{tour.badge}</span>
           <h1>{tour.title}</h1>
           <p>
-            <MapPin size={18} /> {tour.location} · {tour.region}
+            <MapPin size={18} /> {tour.location} · {tour.category}
           </p>
         </div>
       </section>
@@ -108,15 +112,16 @@ export default function TourDetail() {
                 </span>
               </div>
               <div>
-                <Star />
+                <MapPin />
                 <span>
-                  Đánh giá<strong>{tour.rating}/5</strong>
+                  Khởi hành<strong>{tour.departureLocation}</strong>
                 </span>
               </div>
             </div>
             <h2>Thông tin hành trình</h2>
             <p>
-              {tour.description ||
+              {tour.overview ||
+                tour.description ||
                 `Khám phá ${tour.location} qua hành trình được LostusTours thiết kế chỉn chu, cân bằng giữa trải nghiệm văn hóa, thiên nhiên và thời gian nghỉ ngơi.`}
             </p>
             <h2>Điểm nổi bật</h2>
@@ -135,24 +140,15 @@ export default function TourDetail() {
             </ul>
             <h2>Lịch trình dự kiến</h2>
             <div className="itinerary">
-              <div>
-                <strong>Ngày 1</strong>
-                <p>
-                  Đón khách, di chuyển đến điểm đến và nhận phòng. Khám phá khu
-                  vực trung tâm.
-                </p>
-              </div>
-              <div>
-                <strong>Ngày 2</strong>
-                <p>
-                  Tham quan các thắng cảnh nổi bật, thưởng thức ẩm thực và trải
-                  nghiệm văn hóa bản địa.
-                </p>
-              </div>
-              <div>
-                <strong>Ngày cuối</strong>
-                <p>Tự do mua sắm, trả phòng và trở về điểm đón ban đầu.</p>
-              </div>
+              {(tour.itinerary || []).map((item) => (
+                <div key={item.id || `${item.day}-${item.title}`}>
+                  <strong>{item.day || `Ngày ${item.dayNumber}`}</strong>
+                  <p>
+                    <b>{item.title}</b>
+                    {item.description ? ` — ${item.description}` : ""}
+                  </p>
+                </div>
+              ))}
             </div>
           </article>
 
@@ -187,6 +183,42 @@ export default function TourDetail() {
                   placeholder="ban@email.com"
                 />
               </label>
+              <label>
+                Số điện thoại
+                <input
+                  type="tel"
+                  name="phone"
+                  value={form.phone}
+                  onChange={updateField}
+                  required
+                  placeholder="0901234567"
+                />
+              </label>
+              <label>
+                Lịch khởi hành
+                <select
+                  name="departureId"
+                  value={form.departureId}
+                  onChange={updateField}
+                  required
+                >
+                  <option value="">Chọn ngày khởi hành</option>
+                  {(tour.departures || [])
+                    .filter(
+                      (item) =>
+                        item.status === "open" && item.availableSlots > 0,
+                    )
+                    .map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {new Intl.DateTimeFormat("vi-VN").format(
+                          new Date(item.departureDate),
+                        )}{" "}
+                        · {item.availableSlots} chỗ · {money.format(item.price)}
+                        đ
+                      </option>
+                    ))}
+                </select>
+              </label>
               <div className="form-row">
                 <label>
                   Số người tham gia
@@ -213,6 +245,16 @@ export default function TourDetail() {
                   />
                 </label>
               </div>
+              <label>
+                Ghi chú
+                <textarea
+                  name="note"
+                  value={form.note}
+                  onChange={updateField}
+                  rows="3"
+                  placeholder="Yêu cầu thêm (nếu có)"
+                />
+              </label>
               {status.message && (
                 <p role="status" className={`form-message ${status.type}`}>
                   {status.message}

@@ -1,192 +1,246 @@
-const express = require("express");
+require("dotenv").config();
+const crypto = require("crypto");
 const cors = require("cors");
+const express = require("express");
+const pool = require("./db");
 
 const app = express();
-const port = process.env.PORT || 5000;
+const port = Number(process.env.PORT) || 5000;
 app.use(cors());
-app.use(express.json());
+app.use(express.json({ limit: "100kb" }));
 
-const tours = [
-  {
-    id: 1,
-    title: "Chạm vào miền đá Hà Giang",
-    location: "Hà Giang",
-    region: "Miền Bắc",
-    duration: "4 ngày 3 đêm",
-    group: "8 - 12 khách",
-    price: 4890000,
-    rating: 4.9,
-    badge: "Bán chạy",
-  },
-  {
-    id: 2,
-    title: "Kỳ quan Vịnh Hạ Long",
-    location: "Quảng Ninh",
-    region: "Miền Bắc",
-    duration: "3 ngày 2 đêm",
-    group: "10 - 18 khách",
-    price: 3950000,
-    rating: 4.8,
-    badge: "Yêu thích",
-  },
-  {
-    id: 3,
-    title: "Hội An — miền di sản",
-    location: "Quảng Nam",
-    region: "Miền Trung",
-    duration: "3 ngày 2 đêm",
-    group: "6 - 12 khách",
-    price: 3290000,
-    rating: 4.9,
-    badge: "Mới",
-  },
-  {
-    id: 4,
-    title: "Phú Quốc biển gọi",
-    location: "Kiên Giang",
-    region: "Miền Nam",
-    duration: "4 ngày 3 đêm",
-    group: "10 - 20 khách",
-    price: 5450000,
-    rating: 4.8,
-    badge: "Ưu đãi",
-  },
-  {
-    id: 5,
-    title: "Đà Lạt những mùa hoa",
-    location: "Lâm Đồng",
-    region: "Miền Nam",
-    duration: "3 ngày 2 đêm",
-    group: "8 - 15 khách",
-    price: 2990000,
-    rating: 4.7,
-    badge: "Thư giãn",
-  },
-  {
-    id: 6,
-    title: "Săn mây trên đỉnh Tà Xùa",
-    location: "Sơn La",
-    region: "Miền Bắc",
-    duration: "2 ngày 1 đêm",
-    group: "6 - 10 khách",
-    price: 2190000,
-    rating: 4.9,
-    badge: "Phiêu lưu",
-  },
-];
-
-const articles = [
-  {
-    id: 1,
-    category: "Kinh nghiệm",
-    title: "Hà Giang mùa nào đẹp nhất?",
-    excerpt:
-      "Gợi ý thời điểm, cung đường và những điều cần chuẩn bị cho chuyến đi đến miền đá nở hoa.",
-    date: "12.07.2026",
-    readTime: "6 phút đọc",
-  },
-  {
-    id: 2,
-    category: "Ẩm thực",
-    title: "10 món ngon phải thử khi đến Hội An",
-    excerpt:
-      "Một vòng phố cổ qua cao lầu, cơm gà và những món ăn mang hương vị xứ Quảng.",
-    date: "08.07.2026",
-    readTime: "5 phút đọc",
-  },
-  {
-    id: 3,
-    category: "Cảm hứng",
-    title: "Bình minh trên Vịnh Hạ Long",
-    excerpt:
-      "Khoảnh khắc mặt trời thức giấc giữa hàng nghìn đảo đá là ký ức khó quên.",
-    date: "02.07.2026",
-    readTime: "4 phút đọc",
-  },
-  {
-    id: 4,
-    category: "Bí kíp",
-    title: "Hành lý gọn nhẹ cho chuyến đi dài",
-    excerpt:
-      "Danh sách những món đồ thiết yếu giúp bạn thoải mái trên mọi hành trình.",
-    date: "26.06.2026",
-    readTime: "7 phút đọc",
-  },
-  {
-    id: 5,
-    category: "Khám phá",
-    title: "Phú Quốc ngoài những bãi biển",
-    excerpt:
-      "Khám phá làng chài, rừng nguyên sinh và nhịp sống bình dị của đảo ngọc.",
-    date: "20.06.2026",
-    readTime: "5 phút đọc",
-  },
-  {
-    id: 6,
-    category: "Văn hóa",
-    title: "Sắc màu chợ phiên vùng cao",
-    excerpt:
-      "Nơi những bộ trang phục rực rỡ và câu chuyện bản địa cùng hội tụ.",
-    date: "14.06.2026",
-    readTime: "6 phút đọc",
-  },
-];
-
-const registrations = [];
-
-app.get("/api/health", (_req, res) => res.json({ status: "ok" }));
-app.get("/api/tours", (req, res) => {
-  const region = req.query.region;
-  const data = region ? tours.filter((tour) => tour.region === region) : tours;
-  res.json({ data, total: data.length });
+const asyncRoute = (handler) => (req, res, next) =>
+  Promise.resolve(handler(req, res, next)).catch(next);
+const num = (value) => (value == null ? null : Number(value));
+const tourSql = `SELECT t.*, tc.name AS category_name, tc.slug AS category_slug
+  FROM tours t LEFT JOIN tour_categories tc ON tc.id = t.category_id`;
+const mapTour = (row) => ({
+  id: Number(row.id),
+  slug: row.slug,
+  title: row.name,
+  category: row.category_name,
+  categorySlug: row.category_slug,
+  location: row.destination,
+  departureLocation: row.departure_location,
+  duration: `${row.duration_days} ngày ${row.duration_nights} đêm`,
+  group: `Tối đa ${row.max_participants} khách`,
+  maxParticipants: Number(row.max_participants),
+  price: num(row.discount_price ?? row.base_price),
+  basePrice: num(row.base_price),
+  discountPrice: num(row.discount_price),
+  badge: row.discount_price ? "Ưu đãi" : row.category_name,
+  thumbnail: row.thumbnail,
+  description: row.description,
+  overview: row.overview || row.description || row.content,
 });
-app.get("/api/tours/:id", (req, res) => {
-  const tour = tours.find((item) => item.id === Number(req.params.id));
-  if (!tour) return res.status(404).json({ message: "Không tìm thấy tour" });
-  res.json({ data: tour });
-});
-app.post("/api/tours/:id/registrations", (req, res) => {
-  const tour = tours.find((item) => item.id === Number(req.params.id));
-  if (!tour) return res.status(404).json({ message: "Không tìm thấy tour" });
 
-  const { fullName, email, participants, children } = req.body;
-  const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-  if (!fullName?.trim() || !emailPattern.test(email || "")) {
-    return res.status(400).json({ message: "Họ tên hoặc email không hợp lệ." });
-  }
-  if (
-    !Number.isInteger(participants) ||
-    participants < 1 ||
-    participants > 50
-  ) {
-    return res
-      .status(400)
-      .json({ message: "Số người tham gia phải từ 1 đến 50." });
-  }
-  if (!Number.isInteger(children) || children < 0 || children > participants) {
-    return res.status(400).json({ message: "Số trẻ em không hợp lệ." });
-  }
-
-  const registration = {
-    id: registrations.length + 1,
-    tourId: tour.id,
-    fullName: fullName.trim(),
-    email: email.trim().toLowerCase(),
-    participants,
-    children,
-    createdAt: new Date().toISOString(),
-  };
-  registrations.push(registration);
-  return res.status(201).json({
-    message: "Đăng ký thành công! LostusTours sẽ sớm liên hệ với bạn.",
-    data: registration,
-  });
-});
-app.get("/api/articles", (_req, res) =>
-  res.json({ data: articles, total: articles.length }),
+app.get(
+  "/api/health",
+  asyncRoute(async (_req, res) => {
+    await pool.query("SELECT 1");
+    res.json({ status: "ok", database: "connected" });
+  }),
 );
-app.use((_req, res) => res.status(404).json({ message: "API không tồn tại" }));
 
-app.listen(port, () =>
+app.get(
+  "/api/tours",
+  asyncRoute(async (req, res) => {
+    const category = String(req.query.category || "").trim();
+    const result = await pool.query(
+      `${tourSql} WHERE t.status = 'published' ${category ? "AND tc.slug = $1" : ""}
+     ORDER BY t.created_at DESC, t.id DESC`,
+      category ? [category] : [],
+    );
+    res.json({ data: result.rows.map(mapTour), total: result.rowCount });
+  }),
+);
+
+app.get(
+  "/api/tours/:id",
+  asyncRoute(async (req, res) => {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id < 1)
+      return res.status(400).json({ message: "Mã tour không hợp lệ." });
+    const result = await pool.query(
+      `${tourSql} WHERE t.id = $1 AND t.status = 'published'`,
+      [id],
+    );
+    if (!result.rowCount)
+      return res.status(404).json({ message: "Không tìm thấy tour." });
+
+    const highlights = await pool.query(
+      "SELECT content FROM tour_highlights WHERE tour_id=$1 ORDER BY sort_order,id",
+      [id],
+    );
+    const itinerary = await pool.query(
+      "SELECT id,day_number,day_label,title,description FROM tour_itinerary WHERE tour_id=$1 ORDER BY sort_order,day_number,id",
+      [id],
+    );
+    const departures = await pool.query(
+      "SELECT id,departure_date,return_date,price,total_slots,booked_slots,status FROM tour_departures WHERE tour_id=$1 AND departure_date>=CURRENT_DATE ORDER BY departure_date,id",
+      [id],
+    );
+    const tour = mapTour(result.rows[0]);
+    tour.highlights = highlights.rows.map((item) => item.content);
+    tour.itinerary = itinerary.rows.map((item) => ({
+      id: Number(item.id),
+      dayNumber: Number(item.day_number),
+      day: item.day_label,
+      title: item.title,
+      description: item.description,
+    }));
+    tour.departures = departures.rows.map((item) => ({
+      id: Number(item.id),
+      departureDate: item.departure_date,
+      returnDate: item.return_date,
+      price: Number(item.price),
+      totalSlots: Number(item.total_slots),
+      bookedSlots: Number(item.booked_slots),
+      availableSlots: Math.max(
+        Number(item.total_slots) - Number(item.booked_slots),
+        0,
+      ),
+      status: item.status,
+    }));
+    res.json({ data: tour });
+  }),
+);
+
+app.post(
+  "/api/tours/:id/registrations",
+  asyncRoute(async (req, res) => {
+    const tourId = Number(req.params.id);
+    const departureId = Number(req.body.departureId);
+    const participants = Number(req.body.participants);
+    const children = Number(req.body.children ?? 0);
+    const fullName = String(req.body.fullName || "").trim();
+    const email = String(req.body.email || "")
+      .trim()
+      .toLowerCase();
+    const phone = String(req.body.phone || "").trim();
+    const note = String(req.body.note || "").trim();
+    if (!Number.isInteger(tourId) || tourId < 1)
+      return res.status(400).json({ message: "Mã tour không hợp lệ." });
+    if (!Number.isInteger(departureId) || departureId < 1)
+      return res.status(400).json({ message: "Vui lòng chọn lịch khởi hành." });
+    if (!fullName || !phone || !/^\S+@\S+\.\S+$/.test(email))
+      return res
+        .status(400)
+        .json({ message: "Họ tên, email hoặc số điện thoại không hợp lệ." });
+    if (
+      !Number.isInteger(participants) ||
+      participants < 1 ||
+      !Number.isInteger(children) ||
+      children < 0 ||
+      children > participants
+    )
+      return res
+        .status(400)
+        .json({ message: "Số người tham gia hoặc số trẻ em không hợp lệ." });
+
+    const client = await pool.connect();
+    try {
+      await client.query("BEGIN");
+      const found = await client.query(
+        "SELECT d.*,t.status AS tour_status FROM tour_departures d JOIN tours t ON t.id=d.tour_id WHERE d.id=$1 AND d.tour_id=$2 FOR UPDATE OF d",
+        [departureId, tourId],
+      );
+      if (!found.rowCount || found.rows[0].tour_status !== "published") {
+        await client.query("ROLLBACK");
+        return res
+          .status(404)
+          .json({ message: "Không tìm thấy lịch khởi hành." });
+      }
+      const departure = found.rows[0];
+      if (
+        departure.status !== "open" ||
+        Number(departure.total_slots) - Number(departure.booked_slots) <
+          participants
+      ) {
+        await client.query("ROLLBACK");
+        return res
+          .status(409)
+          .json({ message: "Lịch khởi hành không còn đủ chỗ." });
+      }
+      const code = `LT${Date.now().toString(36).toUpperCase()}${crypto.randomBytes(2).toString("hex").toUpperCase()}`;
+      const booking = await client.query(
+        "INSERT INTO bookings(booking_code,departure_id,full_name,email,phone,num_participants,num_children_participants,total_price,note,status) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,'pending') RETURNING id,booking_code,status,total_price,created_at",
+        [
+          code,
+          departureId,
+          fullName,
+          email,
+          phone,
+          participants,
+          children,
+          Number(departure.price) * participants,
+          note || null,
+        ],
+      );
+      await client.query(
+        "UPDATE tour_departures SET booked_slots=booked_slots+$1,status=CASE WHEN booked_slots+$1>=total_slots THEN 'full' ELSE status END WHERE id=$2",
+        [participants, departureId],
+      );
+      await client.query("COMMIT");
+      const row = booking.rows[0];
+      res.status(201).json({
+        message: `Đăng ký thành công. Mã đặt tour của bạn là ${row.booking_code}.`,
+        data: {
+          id: Number(row.id),
+          bookingCode: row.booking_code,
+          status: row.status,
+          totalPrice: Number(row.total_price),
+          createdAt: row.created_at,
+        },
+      });
+    } catch (error) {
+      await client.query("ROLLBACK");
+      throw error;
+    } finally {
+      client.release();
+    }
+  }),
+);
+
+app.get(
+  "/api/articles",
+  asyncRoute(async (_req, res) => {
+    const result = await pool.query(
+      "SELECT a.id,a.title,a.slug,a.thumbnail,a.excerpt,a.content,a.published_at,a.created_at,ac.name AS category FROM articles a LEFT JOIN article_categories ac ON ac.id=a.category_id WHERE a.status='published' ORDER BY a.published_at DESC NULLS LAST,a.created_at DESC",
+    );
+    const data = result.rows.map((item, index) => ({
+      id: Number(item.id),
+      slug: item.slug,
+      title: item.title,
+      category: item.category,
+      date: item.published_at || item.created_at,
+      readTime: `${Math.max(
+        1,
+        Math.ceil(
+          String(item.content || "")
+            .split(/\s+/)
+            .filter(Boolean).length / 220,
+        ),
+      )} phút đọc`,
+      excerpt: item.excerpt,
+      thumbnail: item.thumbnail,
+      featured: index === 0,
+    }));
+    res.json({ data, total: data.length });
+  }),
+);
+
+app.use((_req, res) => res.status(404).json({ message: "API không tồn tại." }));
+app.use((error, _req, res, _next) => {
+  console.error(error);
+  res
+    .status(500)
+    .json({ message: "Máy chủ gặp sự cố khi truy cập cơ sở dữ liệu." });
+});
+const server = app.listen(port, () =>
   console.log(`LostusTours API running at http://localhost:${port}`),
 );
+const shutdown = () =>
+  server.close(() => pool.end().finally(() => process.exit(0)));
+process.on("SIGINT", shutdown);
+process.on("SIGTERM", shutdown);

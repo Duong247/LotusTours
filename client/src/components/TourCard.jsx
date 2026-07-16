@@ -1,4 +1,4 @@
-import { Clock, MapPin, Star, Users } from "lucide-react";
+import { Clock, MapPin, Users } from "lucide-react";
 import { Link } from "react-router-dom";
 
 const money = new Intl.NumberFormat("vi-VN");
@@ -31,9 +31,7 @@ export default function TourCard({ tour }) {
             <small>Chỉ từ</small>
             <strong>{money.format(tour.price)}đ</strong>
           </div>
-          <span className="rating">
-            <Star size={14} fill="currentColor" /> {tour.rating}
-          </span>
+          <span className="rating">{tour.category}</span>
         </div>
       </div>
     </Link>

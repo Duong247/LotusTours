@@ -5,17 +5,21 @@ import useApi from "../hooks/useApi";
 export default function Tours() {
   const { data: tours, loading, error } = useApi("/api/tours", []);
   const [query, setQuery] = useState("");
-  const [region, setRegion] = useState("Tất cả");
+  const [category, setCategory] = useState("Tất cả");
   const filtered = useMemo(
     () =>
       tours.filter(
         (tour) =>
-          (region === "Tất cả" || tour.region === region) &&
+          (category === "Tất cả" || tour.category === category) &&
           `${tour.title} ${tour.location}`
             .toLowerCase()
             .includes(query.toLowerCase()),
       ),
-    [tours, query, region],
+    [tours, query, category],
+  );
+  const categories = useMemo(
+    () => [...new Set(tours.map((tour) => tour.category).filter(Boolean))],
+    [tours],
   );
 
   return (
@@ -37,14 +41,14 @@ export default function Tours() {
               onChange={(e) => setQuery(e.target.value)}
             />
             <select
-              aria-label="Lọc khu vực"
-              value={region}
-              onChange={(e) => setRegion(e.target.value)}
+              aria-label="Lọc danh mục"
+              value={category}
+              onChange={(e) => setCategory(e.target.value)}
             >
               <option>Tất cả</option>
-              <option>Miền Bắc</option>
-              <option>Miền Trung</option>
-              <option>Miền Nam</option>
+              {categories.map((item) => (
+                <option key={item}>{item}</option>
+              ))}
             </select>
           </div>
           <div className="results-bar">
